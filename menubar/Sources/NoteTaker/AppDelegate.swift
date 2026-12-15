@@ -10,6 +10,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var meetingsDirectory: String?
     /// False when the settings turn the notes off: stopping only transcribes.
     private var notesEnabled = true
+    /// Spoken language from the settings; nil until the first status arrives.
+    private var language: String?
     private var stopMode = StopMode.notes
     /// True while a command started from the menu is running.
     private var busy = false
@@ -52,6 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.startupError = nil
             self.meetingsDirectory = status.meetingsDir
             self.notesEnabled = status.notes ?? true
+            self.language = status.language
             self.state = status.recorderState
             if case .recording(_, _, let captions?) = self.state {
                 // Also when the recording was started from the terminal.
@@ -165,6 +168,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
     }
 
+    /// Saves the language in the settings, so the terminal uses it too.
+    @objc func setLanguage(_ sender: NSMenuItem) {
+        guard let cli, !busy, let code = sender.representedObject as? String, code != language else { return }
+        busy = true
+        render()
+        cli.run(["set", "language", code]) { [weak self] result in
+            guard let self else { return }
+            self.busy = false
+            if result.succeeded {
+                self.language = code
+            } else {
+                self.showError("Could not change the language", result.failure)
+            }
+            self.refresh()
+            self.render()
+        }
+    }
+
     @objc func openLastNotes() {
         guard let lastNotes else { return }
         NSWorkspace.shared.open(URL(fileURLWithPath: lastNotes))
@@ -222,6 +243,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             busy: busy,
             error: startupError,
             notesEnabled: notesEnabled,
+            language: language,
             canOpenLastNotes: lastNotes.map(FileManager.default.fileExists(atPath:)) ?? false,
             canOpenMeetingsFolder: meetingsDirectory != nil,
             startsAtLogin: SMAppService.mainApp.status == .enabled

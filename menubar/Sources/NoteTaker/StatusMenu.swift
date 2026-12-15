@@ -13,6 +13,8 @@ struct MenuContent {
     let error: String?
     /// False when the settings turn the notes off: stopping only transcribes.
     let notesEnabled: Bool
+    /// Spoken language code from the settings, or nil until it is known.
+    let language: String?
     let canOpenLastNotes: Bool
     let canOpenMeetingsFolder: Bool
     let startsAtLogin: Bool
@@ -20,6 +22,14 @@ struct MenuContent {
 
 /// Builds the menu and the menu bar icon from the state of the app.
 enum StatusMenu {
+    /// The languages offered in the menu, as (code, name). Other codes set in
+    /// the config file still work; the menu then shows them as their code.
+    static let languages: [(code: String, name: String)] = [
+        ("auto", "Auto-detect"),
+        ("es", "Español"),
+        ("en", "English"),
+    ]
+
     static func menu(showing content: MenuContent, target: AppDelegate) -> NSMenu {
         let menu = NSMenu()
         menu.autoenablesItems = false
@@ -70,9 +80,32 @@ enum StatusMenu {
         add("Open Last Notes", #selector(AppDelegate.openLastNotes), enabled: content.canOpenLastNotes)
         add("Open Meetings Folder", #selector(AppDelegate.openMeetingsFolder), enabled: content.canOpenMeetingsFolder)
         menu.addItem(.separator())
+        if let language = content.language {
+            menu.addItem(languageItem(current: language, target: target, enabled: ready))
+        }
         add("Start at Login", #selector(AppDelegate.toggleStartAtLogin)).state = content.startsAtLogin ? .on : .off
         add("Quit NoteTaker", #selector(NSApplication.terminate(_:))).target = NSApp
         return menu
+    }
+
+    /// "Language ▸" with the current one checked. Applies to the next
+    /// transcription, also of the recording in progress when it stops.
+    private static func languageItem(current: String, target: AppDelegate, enabled: Bool) -> NSMenuItem {
+        let name = languages.first(where: { $0.code == current })?.name ?? current
+        let item = NSMenuItem(title: "Language: " + name, action: nil, keyEquivalent: "")
+        item.isEnabled = enabled
+        let submenu = NSMenu()
+        submenu.autoenablesItems = false
+        for language in languages {
+            let option = NSMenuItem(title: language.name, action: #selector(AppDelegate.setLanguage(_:)), keyEquivalent: "")
+            option.target = target
+            option.representedObject = language.code
+            option.state = language.code == current ? .on : .off
+            option.isEnabled = enabled
+            submenu.addItem(option)
+        }
+        item.submenu = submenu
+        return item
     }
 
     /// Icon and, while recording, the elapsed time next to it.

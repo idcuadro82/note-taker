@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { repoRoot } from "./paths.ts";
@@ -46,6 +46,16 @@ export function loadConfig(file = configFile, env: NodeJS.ProcessEnv = process.e
   };
   const config = { ...DEFAULTS, ...fromFile, ...fromEnv };
   return { ...config, meetingsDir: expandHome(config.meetingsDir) };
+}
+
+/**
+ * Saves one setting in the config file, keeping the others. Used by
+ * "notes set" and, through it, by the menu bar app.
+ */
+export function saveSetting(key: string, value: string, file = configFile): void {
+  const current = existsSync(file) ? parseConfig(readFileSync(file, "utf8"), file) : {};
+  const updated = parseConfig(JSON.stringify({ ...current, [key]: value }), file);
+  writeFileSync(file, JSON.stringify(updated, null, 2) + "\n");
 }
 
 function parseConfig(text: string, file: string): Partial<Config> {

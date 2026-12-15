@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { configFile, loadConfig } from "./config.ts";
+import { configFile, loadConfig, saveSetting } from "./config.ts";
 import { CAPTIONS_FILE, runCaptions } from "./live.ts";
 import type { CaptionEvent } from "./live.ts";
 import { processMeeting, readTranscript, writeNotes, writeTranscript } from "./meeting.ts";
@@ -22,6 +22,7 @@ const USAGE = `Usage:
   notes captions                   Show the live captions of the recording in progress
   notes stop                       Stop recording and write the notes
   notes status                     Show whether a recording is in progress
+  notes set <setting> <value>      Change a default, e.g. "notes set language es"
 
   notes process <meeting-dir>      Transcribe and summarize a recorded meeting
   notes transcribe <meeting-dir>   system.wav + mic.wav -> transcript.json, transcript.md
@@ -85,6 +86,11 @@ export async function main(argv: string[]): Promise<void> {
     case "status":
       if (rest.length > 0) break;
       return status(values.json);
+    case "set":
+      if (rest.length !== 2) break;
+      saveSetting(rest[0], rest[1]);
+      log(`Saved ${rest[0]} = ${rest[1]} in ${configFile}`);
+      return;
     case "transcribe":
     case "summarize":
     case "process": {
@@ -151,6 +157,7 @@ async function status(json: boolean): Promise<void> {
         state,
         meetingsDir,
         notes: config.notes === "on",
+        language: config.language,
         dir: recording?.dir,
         startedAt: recording?.startedAt,
         captions: recording?.captionsPid ? path.join(recording.dir, CAPTIONS_FILE) : undefined,

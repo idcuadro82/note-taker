@@ -31,6 +31,8 @@ struct CLIStatus: Decodable {
     let state: String
     let meetingsDir: String
     let notes: Bool?
+    /// Spoken language code ("es", "en"...) or "auto".
+    let language: String?
     let dir: String?
     let startedAt: String?
     let captions: String?

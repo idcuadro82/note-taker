@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { loadConfig } from "../src/config.ts";
+import { loadConfig, saveSetting } from "../src/config.ts";
 
 function fileWith(content: string): string {
   const file = path.join(mkdtempSync(path.join(os.tmpdir(), "note-taker-test-")), "config.local.json");
@@ -40,4 +40,19 @@ test("rejects invalid JSON and wrong value types", () => {
   assert.throws(() => loadConfig(fileWith("[]"), {}), /must contain a JSON object/);
   assert.throws(() => loadConfig(fileWith('{"separateSpeakers": "yes"}'), {}), /must be one of: on, off/);
   assert.throws(() => loadConfig(fileWith('{"notes": "no"}'), {}), /must be one of: on, off/);
+});
+
+test("saveSetting changes one setting and keeps the others", () => {
+  const file = fileWith(JSON.stringify({ language: "en", notes: "off" }));
+  saveSetting("language", "es", file);
+  assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), { language: "es", notes: "off" });
+});
+
+test("saveSetting creates the file and rejects invalid settings without writing", () => {
+  const file = path.join(mkdtempSync(path.join(os.tmpdir(), "note-taker-test-")), "config.local.json");
+  saveSetting("language", "es", file);
+  assert.equal(loadConfig(file, {}).language, "es");
+  assert.throws(() => saveSetting("lenguage", "es", file), /Unknown setting/);
+  assert.throws(() => saveSetting("notes", "maybe", file), /must be one of/);
+  assert.equal(readFileSync(file, "utf8"), '{\n  "language": "es"\n}\n');
 });

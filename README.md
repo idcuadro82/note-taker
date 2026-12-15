@@ -128,6 +128,7 @@ upgrading Node or moving this folder; macOS may ask for the permissions again.
 | Command | |
 |---|---|
 | `notes status` | Shows whether a recording is in progress |
+| `notes set <setting> <value>` | Changes a default in `config.local.json`, e.g. `notes set language es` |
 | `notes captions` | Follows the live captions of the recording in progress |
 | `notes stop --transcript-only` | Stops and writes the transcript, without the notes |
 | `notes stop --no-notes` | Stops and keeps the audio without processing it |
@@ -138,7 +139,9 @@ upgrading Node or moving this folder; macOS may ask for the permissions again.
 ## Settings
 
 To change the defaults on this Mac, copy `config.example.json` to `config.local.json`
-(not committed) and edit it:
+(not committed) and edit it, or use `notes set <setting> <value>`. The language can
+also be changed from the menu bar app (**Language ▸**); it applies to the next
+transcription, including the recording in progress when it stops.
 
 | Setting | Default | Option for one run | |
 |---|---|---|---|
